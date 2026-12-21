@@ -132,7 +132,13 @@ private fun SafeHtml(html: String, modifier: Modifier = Modifier) {
             }
         },
         update = { webView ->
-            webView.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+            // Compose calls update on every recomposition, not only when html changes. Reloading
+            // each time would reset scroll and zoom, so remember what was loaded (in the view's tag)
+            // and reload only for a different message.
+            if (webView.tag != html) {
+                webView.tag = html
+                webView.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+            }
         },
     )
 }

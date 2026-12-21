@@ -71,3 +71,10 @@ After any code change, run the build and the unit tests and fix what fails befor
 - **Scope:** keep changes small and focused on the roadmap step being worked on. Update
   `docs/ROADMAP.md` checkboxes when a step's items are done.
 - **Credentials:** don't commit `local.properties`, keystores or any credentials.
+- **Commits:** the owner, `Ridzzz0Alam` (from the git config), is the only author and committer.
+  Never pass `--author`, set `GIT_AUTHOR_*` / `GIT_COMMITTER_*` or change `user.name` / `user.email`.
+  No AI credit of any kind: no `Co-Authored-By:` line for Claude or any other AI (whatever the
+  email) and no "Generated with …" lines, in commits or PR bodies. Keep `attribution` empty in
+  `.claude/settings.json`. Commit and push only when the owner asks.
+- **Long tasks:** before ending an unfinished session, update `docs/handoff.md`; start the next
+  session by reading it.

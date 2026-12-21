@@ -3,5 +3,26 @@
     "commit": "",
     "pr": "",
     "sessionUrl": false
+  },
+  "permissions": {
+    "allow": [
+      "Bash(./gradlew assembleDebug*)",
+      "Bash(./gradlew testDebugUnitTest*)",
+      "Bash(./gradlew lintDebug*)",
+      "Bash(./gradlew clean*)",
+      "Bash(adb devices*)",
+      "Bash(adb logcat*)"
+    ],
+    "ask": [
+      "Bash(git commit*)",
+      "Bash(git push*)",
+      "Bash(./gradlew installDebug*)",
+      "Bash(adb install*)"
+    ],
+    "deny": [
+      "Read(**/*.jks)",
+      "Read(**/*.keystore)",
+      "Read(**/keystore.properties)"
+    ]
   }
 }

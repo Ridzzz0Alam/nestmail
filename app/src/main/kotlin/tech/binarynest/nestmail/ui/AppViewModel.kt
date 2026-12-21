@@ -79,12 +79,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     val state: StateFlow<UiState> = _state.asStateFlow()
 
     init {
-        val saved = accounts.load()
-        if (saved != null && secrets.get(PASSWORD_KEY) != null) {
-            _state.update { it.copy(screen = Screen.Inbox, account = saved) }
-            refreshInbox()
-        } else {
-            _state.update { it.copy(screen = Screen.Setup, setup = withSuggestedServers(SetupForm())) }
+        // Reading SharedPreferences and decrypting with the Keystore is disk/crypto work, so it runs
+        // on Dispatchers.IO. Until it finishes the screen stays on Screen.Starting (a spinner).
+        viewModelScope.launch {
+            val saved = withContext(Dispatchers.IO) {
+                accounts.load()?.takeIf { secrets.get(PASSWORD_KEY) != null }
+            }
+            if (saved != null) {
+                _state.update { it.copy(screen = Screen.Inbox, account = saved) }
+                refreshInbox()
+            } else {
+                _state.update { it.copy(screen = Screen.Setup, setup = withSuggestedServers(SetupForm())) }
+            }
         }
     }
 
@@ -133,10 +139,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         )
         _state.update { it.copy(setup = it.setup.copy(busy = true, error = null)) }
         viewModelScope.launch {
-            val result = withContext(Dispatchers.IO) { runCatching { mail.verify(account, password) } }
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    mail.verify(account, password)
+                    // Saved only once the sign-in works; still on the IO thread (disk + Keystore).
+                    accounts.save(account)
+                    secrets.put(PASSWORD_KEY, password)
+                }
+            }
             result.onSuccess {
-                accounts.save(account)
-                secrets.put(PASSWORD_KEY, password)
                 _state.update {
                     it.copy(
                         screen = Screen.Inbox,
@@ -158,9 +169,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun refreshInbox() {
         val account = _state.value.account ?: return
         if (_state.value.inbox.refreshing) return
-        val password = secrets.get(PASSWORD_KEY) ?: return signOut()
         _state.update { it.copy(inbox = it.inbox.copy(refreshing = true, error = null)) }
         viewModelScope.launch {
+            val password = withContext(Dispatchers.IO) { secrets.get(PASSWORD_KEY) } ?: return@launch signOut()
             val result = withContext(Dispatchers.IO) { runCatching { mail.fetchInbox(account, password) } }
             _state.update { s ->
                 result.fold(
@@ -177,7 +188,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun openMessage(uid: Long) {
         val account = _state.value.account ?: return
-        val password = secrets.get(PASSWORD_KEY) ?: return signOut()
         _state.update { s ->
             s.copy(
                 screen = Screen.Reading(uid),
@@ -187,6 +197,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
         viewModelScope.launch {
+            val password = withContext(Dispatchers.IO) { secrets.get(PASSWORD_KEY) } ?: return@launch signOut()
             val result = withContext(Dispatchers.IO) { runCatching { mail.fetchMessage(account, password, uid) } }
             _state.update { s ->
                 if (s.screen != Screen.Reading(uid)) return@update s // the person already went back
@@ -205,8 +216,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     // ---- Account ----
 
     fun signOut() {
-        secrets.remove(PASSWORD_KEY)
-        accounts.clear()
+        viewModelScope.launch(Dispatchers.IO) {
+            secrets.remove(PASSWORD_KEY)
+            accounts.clear()
+        }
         _state.update { UiState(screen = Screen.Setup, setup = withSuggestedServers(SetupForm())) }
     }
 

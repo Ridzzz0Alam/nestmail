@@ -31,16 +31,20 @@ For `ridwan@binarynest.tech` the app fills in `imappro.zoho.<region>` (port 993)
    - **On your OnePlus 7:** Settings › About phone › tap *Build number* 7 times; then
      Settings › System › Developer options › turn on *USB debugging*. Plug in the phone, allow the
      computer, pick it in the device list, and press **Run ▶**.
+   - **Without a cable (wireless debugging, Android 11+):** phone and computer on the same Wi-Fi.
+     Developer options › *Wireless debugging* › on › *Pair device with pairing code*. Then on the
+     computer run `adb pair <ip>:<pairing port>` and type the code, followed by `adb connect <ip>:<port>`
+     (the port shown on the Wireless debugging screen). Android Studio's *Pair Devices Using Wi-Fi*
+     does the same. After pairing once, the phone reconnects by itself while Wireless debugging is on.
    - **On an emulator:** Device Manager › create a device (e.g. Pixel, API 31 to match Android 12) › Run ▶.
 5. In the app: enter your address, name and the app password, pick your region, tap **Connect**.
 
 From a terminal: `./gradlew assembleDebug` (Windows: `gradlew.bat assembleDebug`), and
 `./gradlew testDebugUnitTest` for the tests.
 
-> This project was written without access to Google's Maven servers, so it has not been compiled
-> yet. Library versions were checked against current documentation on 2026-12-21. If the first
-> sync or build reports an error, open Claude Code in this folder and run `/build-check` (see below),
-> or paste the error into a chat.
+On Linux, if the system JDK is newer than Gradle supports, use Android Studio's own JDK:
+`JAVA_HOME=/opt/android-studio/jbr ./gradlew assembleDebug`. If a build fails, open Claude Code in
+this folder and run `/build-check` (see below).
 
 ## 3. Keep building it with Claude Code
 
@@ -50,9 +54,10 @@ The project comes ready for Claude Code:
 |---|---|
 | `CLAUDE.md` | Project guide Claude Code reads every session: goals, your accounts, Android 12 rules, security rules, commands |
 | `docs/ROADMAP.md` | The step-by-step plan with checkboxes |
-| `.claude/settings.json` | Lets Claude Code run Gradle and read logs without asking each time. It asks before commits, pushes and installs, and can't read signing keys |
-| `.claude/commands/next-step.md` | `/next-step`: plans and builds the next roadmap item, runs the build and tests, ticks the box |
-| `.claude/commands/build-check.md` | `/build-check`: builds, tests and lints, and fixes what fails |
+| `.claude/settings.json` | Lets Claude Code build, test, lint and read logs without asking each time. It asks before commits, pushes and installs, can't read signing keys, and adds no AI credit to commits |
+| `.claude/skills/next-step/` | `/next-step`: plans and builds the next roadmap item, runs the build and tests, ticks the box |
+| `.claude/skills/build-check/` | `/build-check`: builds, tests and lints, and fixes what fails |
+| `docs/architecture.md`, `docs/handoff.md` | How the app fits together; where a long task left off |
 
 To use it: install Claude Code (see https://docs.claude.com/en/docs/claude-code), open a terminal in
 the `NestMail` folder, run `claude`, then type `/build-check` for the first build, and `/next-step`

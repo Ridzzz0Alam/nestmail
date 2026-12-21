@@ -30,11 +30,19 @@ class MailClient {
     /** Checks that both servers accept the address and app password. Throws if not. */
     fun verify(account: MailAccount, password: String) {
         val session = session(account)
-        openStore(session, account, password).close()
-
-        val transport = session.getTransport("smtps")
-        transport.connect(account.servers.smtpHost, account.servers.smtpPort, account.email, password)
-        transport.close()
+        // Each step is wrapped so the error can say which server refused: reading (IMAP) or sending (SMTP).
+        try {
+            openStore(session, account, password).close()
+        } catch (e: Exception) {
+            throw SignInStepException(SignInStep.IMAP, e)
+        }
+        try {
+            val transport = session.getTransport("smtps")
+            transport.connect(account.servers.smtpHost, account.servers.smtpPort, account.email, password)
+            transport.close()
+        } catch (e: Exception) {
+            throw SignInStepException(SignInStep.SMTP, e)
+        }
     }
 
     /** The newest [limit] messages of the Inbox, newest first. Read-only: opening the list marks nothing as read. */

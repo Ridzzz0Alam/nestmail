@@ -1,6 +1,7 @@
 package tech.binarynest.nestmail.ui
 
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
@@ -18,6 +19,7 @@ import tech.binarynest.nestmail.data.ServerSettings
 import tech.binarynest.nestmail.data.ZohoRegion
 import tech.binarynest.nestmail.data.ZohoServers
 import tech.binarynest.nestmail.mail.MailClient
+import tech.binarynest.nestmail.mail.cleanAppPassword
 import tech.binarynest.nestmail.mail.friendlyMailError
 import tech.binarynest.nestmail.security.SecretStore
 
@@ -117,7 +119,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun connect() {
         val form = _state.value.setup
         val email = form.email.trim()
-        val password = form.appPassword
+        val password = cleanAppPassword(form.appPassword)
         val imapPort = form.imapPort.toIntOrNull()
         val smtpPort = form.smtpPort.toIntOrNull()
         val problem = when {
@@ -159,7 +161,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 refreshInbox()
             }.onFailure { e ->
-                _state.update { it.copy(setup = it.setup.copy(busy = false, error = friendlyMailError(e))) }
+                val message = friendlyMailError(e)
+                // For `adb logcat`: exception types plus the server's reply. Never the password.
+                val types = generateSequence(e) { it.cause }.take(8).joinToString(" <- ") { it.javaClass.simpleName }
+                Log.w(TAG, "Sign-in check failed [$types]: $message")
+                _state.update { it.copy(setup = it.setup.copy(busy = false, error = message)) }
             }
         }
     }
@@ -235,5 +241,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private companion object {
         const val PASSWORD_KEY = "account_password"
+        const val TAG = "NestMail"
     }
 }

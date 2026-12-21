@@ -1,21 +1,17 @@
-# Build output
-out/
-build/
-target/
-
-# IntelliJ IDEA (keep shared project config, ignore personal state)
-.idea/workspace.xml
-.idea/shelf/
-.idea/caches/
-.idea/usage.statistics.xml
-.idea/tasks.xml
-.idea/dictionaries/
-
-# OS / editor
+*.iml
+.gradle/
+/local.properties
+/.idea/
 .DS_Store
-*.swp
-
-# Secrets
-.env
-.env.*
-!.env.example
+/build/
+/app/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.jks
+*.keystore
+keystore.properties
+# Claude Code: personal settings stay local, shared ones (.claude/settings.json, commands) are committed
+.claude/settings.local.json

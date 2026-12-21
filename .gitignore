@@ -1,0 +1,21 @@
+# Build output
+out/
+build/
+target/
+
+# IntelliJ IDEA (keep shared project config, ignore personal state)
+.idea/workspace.xml
+.idea/shelf/
+.idea/caches/
+.idea/usage.statistics.xml
+.idea/tasks.xml
+.idea/dictionaries/
+
+# OS / editor
+.DS_Store
+*.swp
+
+# Secrets
+.env
+.env.*
+!.env.example
